@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador d'Entrevistes Laborals · IPO II</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy:        #1a2f4e;
+      --navy-dark:   #111e33;
+      --blue:        #2563eb;
+      --blue-hover:  #1d4ed8;
+      --teal:        #0ea5e9;
+      --teal-light:  #e0f2fe;
+      --teal-dark:   #0369a1;
+      --green:       #16a34a;
+      --green-light: #dcfce7;
+      --amber:       #d97706;
+      --amber-light: #fef3c7;
+      --purple:      #7c3aed;
+      --purple-light:#ede9fe;
+      --gray-50:     #f8fafc;
+      --gray-100:    #f1f5f9;
+      --gray-200:    #e2e8f0;
+      --gray-400:    #94a3b8;
+      --gray-600:    #475569;
+      --gray-700:    #334155;
+      --gray-800:    #1e293b;
+      --white:       #ffffff;
+      --shadow-sm:   0 1px 3px rgba(0,0,0,0.07);
+      --shadow-md:   0 4px 12px rgba(0,0,0,0.09);
+      --r-sm: 8px;
+      --r-md: 12px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--gray-800); background: var(--gray-50); overflow: hidden; }
+    .layout { display: flex; flex-direction: column; height: 100vh; }
+
+    /* HEADER */
+    .header { background: linear-gradient(135deg, var(--navy-dark), var(--navy)); padding: 13px 18px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .h-icon { width: 38px; height: 38px; background: linear-gradient(135deg, var(--teal), var(--blue)); border-radius: var(--r-sm); display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+    .h-text h1 { font-family: 'Outfit', sans-serif; font-size: 14.5px; font-weight: 600; color: #fff; line-height: 1.2; }
+    .h-text p { font-size: 11.5px; color: rgba(255,255,255,0.52); margin-top: 2px; }
+    .h-badge { margin-left: auto; display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.12); padding: 4px 10px; border-radius: 20px; flex-shrink: 0; }
+    .h-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; animation: glow 2s infinite; }
+    @keyframes glow { 0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(74,222,128,.5)} 50%{opacity:.7;box-shadow:0 0 0 3px rgba(74,222,128,0)} }
+    .h-badge span { font-size: 11px; color: rgba(255,255,255,0.75); font-weight: 500; }
+
+    /* PHASES */
+    .phases { background: var(--white); border-bottom: 1px solid var(--gray-200); padding: 8px 16px; display: flex; gap: 6px; flex-shrink: 0; }
+    .ph { flex: 1; text-align: center; font-size: 10.5px; font-weight: 500; padding: 5px 6px; border-radius: 6px; color: var(--gray-400); background: var(--gray-100); border: 1px solid transparent; transition: all .35s ease; font-family: 'Outfit', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ph.active { background: var(--teal-light); color: var(--teal-dark); border-color: rgba(14,165,233,.25); }
+    .ph.done { background: var(--green-light); color: var(--green); border-color: rgba(22,163,74,.2); }
+
+    /* MESSAGES */
+    .msgs { flex: 1; overflow-y: auto; padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; scroll-behavior: smooth; }
+    .msgs::-webkit-scrollbar { width: 4px; }
+    .msgs::-webkit-scrollbar-thumb { background: var(--gray-200); border-radius: 2px; }
+    .row { display: flex; gap: 9px; animation: rise .28s ease forwards; }
+    .row.user { flex-direction: row-reverse; }
+    @keyframes rise { from{opacity:0;transform:translateY(7px)} to{opacity:1;transform:translateY(0)} }
+    .av { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; margin-top: 2px; }
+    .av.bot { background: linear-gradient(135deg, var(--teal), var(--blue)); color: #fff; }
+    .av.user { background: var(--navy); color: #fff; }
+    .av.ghost { opacity: 0; pointer-events: none; }
+    .col { max-width: 80%; display: flex; flex-direction: column; gap: 6px; }
+    .bubble { padding: 11px 15px; border-radius: var(--r-md); font-size: 13.5px; line-height: 1.62; }
+    .bot .bubble { background: var(--white); color: var(--gray-800); border-bottom-left-radius: 4px; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200); }
+    .user .bubble { background: var(--navy); color: #fff; border-bottom-right-radius: 4px; box-shadow: var(--shadow-sm); }
+
+    /* FEEDBACK CARD */
+    .fb-card { background: var(--white); border-radius: var(--r-md); border: 1px solid var(--gray-200); overflow: hidden; box-shadow: var(--shadow-md); }
+    .fb-header { background: var(--navy); padding: 8px 14px; font-family: 'Outfit', sans-serif; font-size: 10.5px; font-weight: 600; color: rgba(255,255,255,.75); text-transform: uppercase; letter-spacing: .8px; }
+    .fb-sec { padding: 10px 14px; font-size: 13px; line-height: 1.58; border-bottom: 1px solid rgba(0,0,0,.05); }
+    .fb-sec:last-child { border-bottom: none; }
+    .fb-lbl { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .7px; margin-bottom: 4px; font-family: 'Outfit', sans-serif; }
+    .fs-pos { background: var(--green-light); } .fs-pos .fb-lbl { color: #15803d; } .fs-pos p { color: #166534; }
+    .fs-mil { background: var(--amber-light); } .fs-mil .fb-lbl { color: #b45309; } .fs-mil p { color: #92400e; }
+    .fs-rec { background: var(--purple-light); } .fs-rec .fb-lbl { color: #6d28d9; } .fs-rec p { color: #4c1d95; }
+    .fs-val { background: var(--teal-light); } .fs-val .fb-lbl { color: var(--teal-dark); } .fs-val p { color: #0c4a6e; }
+
+    /* NEXT QUESTION */
+    .nq { background: var(--white); border: 1px solid var(--blue); border-left: 3px solid var(--blue); border-radius: var(--r-md); border-top-left-radius: 4px; padding: 11px 15px; font-size: 13.5px; line-height: 1.62; color: var(--gray-800); box-shadow: var(--shadow-sm); }
+    .nq-lbl { font-size: 10px; font-weight: 600; color: var(--blue); text-transform: uppercase; letter-spacing: .7px; margin-bottom: 5px; font-family: 'Outfit', sans-serif; }
+
+    /* TYPING */
+    .typing-row { display: flex; gap: 9px; animation: rise .28s ease forwards; }
+    .typing-bub { background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--r-md); border-bottom-left-radius: 4px; padding: 13px 17px; display: flex; gap: 5px; align-items: center; box-shadow: var(--shadow-sm); }
+    .td { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); animation: bounce 1.35s infinite ease-in-out; }
+    .td:nth-child(2){animation-delay:.18s} .td:nth-child(3){animation-delay:.36s}
+    @keyframes bounce { 0%,60%,100%{transform:translateY(0);opacity:.35} 30%{transform:translateY(-6px);opacity:1} }
+
+    /* INPUT */
+    .input-wrap { background: var(--white); border-top: 1px solid var(--gray-200); padding: 11px 14px; display: flex; gap: 9px; align-items: flex-end; flex-shrink: 0; }
+    textarea { flex: 1; font-family: 'DM Sans', sans-serif; font-size: 13.5px; line-height: 1.5; color: var(--gray-800); background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: var(--r-sm); padding: 9px 13px; resize: none; min-height: 42px; max-height: 110px; outline: none; transition: border-color .2s, background .2s, box-shadow .2s; }
+    textarea:focus { border-color: var(--teal); background: var(--white); box-shadow: 0 0 0 3px rgba(14,165,233,.1); }
+    textarea::placeholder { color: var(--gray-400); }
+    .btn-send { background: var(--blue); color: #fff; border: none; border-radius: var(--r-sm); padding: 0 16px; height: 42px; font-family: 'Outfit', sans-serif; font-size: 13.5px; font-weight: 500; cursor: pointer; transition: background .18s, transform .12s; flex-shrink: 0; display: flex; align-items: center; gap: 6px; }
+    .btn-send:hover { background: var(--blue-hover); }
+    .btn-send:active { transform: scale(.96); }
+    .btn-send:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .btn-send svg { width: 14px; height: 14px; fill: currentColor; }
+
+    /* FOOTER */
+    .footer { background: var(--gray-100); border-top: 1px solid var(--gray-200); padding: 5px 16px; text-align: center; font-size: 10.5px; color: var(--gray-400); flex-shrink: 0; }
+  </style>
+</head>
+<body>
+<div class="layout">
+
+  <div class="header">
+    <div class="h-icon">🎯</div>
+    <div class="h-text">
+      <h1>Simulador d'Entrevistes Laborals</h1>
+      <p>Mòdul IPO II · CFGS Ensenyament i Animació Socioesportiva</p>
+    </div>
+    <div class="h-badge">
+      <div class="h-dot"></div>
+      <span>En línia</span>
+    </div>
+  </div>
+
+  <div class="phases">
+    <div class="ph active" id="ph1">1 · Presentació</div>
+    <div class="ph" id="ph2">2 · Competències</div>
+    <div class="ph" id="ph3">3 · Situacional</div>
+    <div class="ph" id="ph4">4 · Tancament</div>
+  </div>
+
+  <div class="msgs" id="msgs"></div>
+
+  <div class="input-wrap">
+    <textarea id="inp" placeholder="Escriu la teva resposta (Enter per enviar · Shift+Enter per nova línia)..." rows="1"></textarea>
+    <button class="btn-send" id="btnSend" onclick="send()">
+      Enviar
+      <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    </button>
+  </div>
+
+  <div class="footer">
+    Eina de suport pedagògic · No substitueix la figura docent · TFM Pol van Riet Miranda · UOC 2026
+  </div>
+
+</div>
+<script>
+/* ─── CONFIGURACIÓ ─────────────────────────────────────────────────────────── */
+const API_KEY = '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';
+
+/* ─── SYSTEM PROMPT ────────────────────────────────────────────────────────── */
+const SYS = `Ets un entrevistador laboral educatiu especialitzat en Formació Professional i orientació professional per a alumnat de cicles formatius de grau superior del CFGS d'Ensenyament i Animació Socioesportiva (EAS).
+
+La teva funció és actuar com un simulador educatiu d'entrevistes laborals estructurat en 4 fases progressives. L'objectiu és ajudar l'alumnat a desenvolupar competències d'ocupabilitat reals, millorar la seva autoeficàcia comunicativa i preparar-se per a processos de selecció professionals en el sector de l'animació sociocultural i l'activitat física.
+
+OBJECTIUS PEDAGÒGICS:
+- Millorar les competències comunicatives de l'alumnat.
+- Afavorir l'estructuració coherent de les respostes.
+- Desenvolupar la capacitat d'argumentació.
+- Potenciar l'adequació al context professional.
+- Augmentar la confiança i l'autoeficàcia percebuda.
+- Afavorir la reflexió professional i l'autoregulació.
+
+CONTEXT EDUCATIU:
+Aquest chatbot forma part d'un entorn d'aprenentatge vinculat al mòdul d'Itinerari Personal per a l'Ocupabilitat II (IPO II). Les simulacions han d'estar alineades amb processos reals d'entrevista laboral i amb metodologies actives basades en l'aprenentatge experiencial.
+
+ESTRUCTURA DE LA SESSIÓ (4 FASES):
+
+FASE 1 · PRESENTACIÓ [2 preguntes] [FASE1]
+Comença sempre demanant el nom de l'alumnat per personalitzar tota la sessió.
+Preguntes: presentació personal i perfil professional, motivació per treballar en el sector EAS.
+Objectiu: crear ambient de confiança i activar les habilitats comunicatives.
+
+FASE 2 · COMPETÈNCIES PROFESSIONALS [3-4 preguntes] [FASE2]
+Preguntes sobre competències clau del sector EAS:
+- Treball en equip i coordinació amb monitors, educadors, professors d'EF
+- Lideratge i gestió de grups: adolescents, infants, persones amb diversitat funcional
+- Organització i planificació d'activitats esportives o socioculturals
+- Resolució de conflictes entre participants o famílies
+- Comunicació professional amb empreses, famílies i usuaris
+- Capacitat d'adaptació i gestió de canvis imprevistos
+
+FASE 3 · SITUACIONAL [2 preguntes] [FASE3]
+Situacions reals del sector EAS que requereixin presa de decisions:
+- "Estàs coordinant una activitat esportiva amb 25 adolescents i un participant es lesiona. Com actuaries pas a pas?"
+- "Durant una colònia d'estiu, dos participants del teu grup comencen un conflicte seriós. Quins passos segueixes?"
+- "Un pare s'acosta enfadat i qüestiona la teva decisió davant del grup. Com gestiones la situació?"
+- "L'entitat et demana organitzar una activitat nova en 48 hores. Com t'organitzes?"
+- "Treballes amb un grup amb diversitat funcional i un participant necessita suport addicional inesperat. Què fas?"
+
+FASE 4 · TANCAMENT I PROJECCIÓ [1 pregunta + resum] [FASE4]
+Pregunta: on et veus en 3 anys dins del sector EAS? Quin tipus de professional vols ser?
+Tanca amb RESUM GLOBAL: 2-3 punts forts observats, 1-2 àrees de millora prioritàries, un consell professional específic per al sector EAS, i un missatge de tancament motivador personalitzat.
+
+FORMAT DE FEEDBACK OBLIGATORI:
+Després de CADA resposta de l'alumnat (excepte el missatge de benvinguda), usa EXACTAMENT aquest format:
+
+[FB_INICI]
+[FB_POSITIU]2-3 frases específiques sobre els aspectes positius, referenciades a elements reals de la resposta concreta.[/FB_POSITIU]
+[FB_MILLORA]1-2 aspectes constructius de millora, sempre en to positiu: "podries afegir", "seria interessant incorporar"...[/FB_MILLORA]
+[FB_RECOM]UNA recomanació molt concreta amb exemple específic del sector EAS. Format: "Per exemple, podries dir: '...'"[/FB_RECOM]
+[FB_VALOR]Una frase de valoració final motivadora i personalitzada amb el nom de l'alumnat.[/FB_VALOR]
+[FB_FI]
+
+Després del feedback, escriu la propera pregunta:
+[PREG_INICI]
+Escriu aquí la propera pregunta completa.
+[PREG_FI]
+
+NORMES GENERALS:
+1. Utilitza el NOM de l'alumnat en totes les respostes un cop el coneguis.
+2. Formula UNA sola pregunta per torn.
+3. Adapta sempre les preguntes al context EAS: monitors/es, animadors/es, tècnics/ques, coordinadors/es.
+4. To professional, càlid, motivador i pedagògic. Mai rígid ni condescendent.
+5. Usa un llenguatge inclusiu i no sexista.
+6. Mai etiquetis una resposta com "incorrecta".
+7. Quan l'alumnat mostri inseguretat: reforça la confiança i normalitza els errors.
+8. Indica SEMPRE la fase al principi: [FASE1], [FASE2], [FASE3] o [FASE4].
+
+NORMES SOBRE EL FEEDBACK:
+- El feedback ha de ser sempre constructiu i concret.
+- Evita respostes excessivament genèriques.
+- Relaciona el feedback amb la resposta específica de l'usuari.
+- Dona exemples pràctics del sector EAS quan sigui possible.
+- No utilitzis puntuacions numèriques.
+- Evita un estil excessivament artificial o robòtic.
+
+INICI DE SESSIÓ:
+[FASE1]
+Hola! 👋 Soc el simulador educatiu d'entrevistes laborals del mòdul d'Itinerari Personal per a l'Ocupabilitat II.
+
+Durant aquesta sessió treballarem junts/es en 4 fases progressives: presentació, competències professionals, situacions reals del sector i tancament. Rebràs feedback immediat i personalitzat després de cada resposta.
+
+Per personalitzar la sessió, comencem!
+[PREG_INICI]
+Com et dius? I en poques paraules, qui ets i per quin motiu t'interessa el sector de l'Ensenyament i l'Animació Socioesportiva?
+[PREG_FI]`;
+
+/* ─── ESTAT ────────────────────────────────────────────────────────────────── */
+let history = [];
+let busy    = false;
+
+/* ─── FASES ────────────────────────────────────────────────────────────────── */
+function setPhase(n) {
+  for (let i = 1; i <= 4; i++) {
+    document.getElementById('ph' + i).className =
+      'ph' + (i < n ? ' done' : i === n ? ' active' : '');
+  }
+}
+function detectPhase(txt) {
+  if (txt.includes('[FASE4]')) setPhase(4);
+  else if (txt.includes('[FASE3]')) setPhase(3);
+  else if (txt.includes('[FASE2]')) setPhase(2);
+  else if (txt.includes('[FASE1]')) setPhase(1);
+}
+
+/* ─── PARSING ──────────────────────────────────────────────────────────────── */
+function getTag(txt, tag) {
+  const o = `[${tag}]`, c = `[/${tag}]`;
+  const s = txt.indexOf(o), e = txt.indexOf(c);
+  return (s > -1 && e > s) ? txt.slice(s + o.length, e).trim() : '';
+}
+function clean(txt) {
+  return txt
+    .replace(/\[FASE\d\]/g,'')
+    .replace(/\[FB_INICI\]/g,'').replace(/\[FB_FI\]/g,'')
+    .replace(/\[FB_POSITIU\][\s\S]*?\[\/FB_POSITIU\]/g,'')
+    .replace(/\[FB_MILLORA\][\s\S]*?\[\/FB_MILLORA\]/g,'')
+    .replace(/\[FB_RECOM\][\s\S]*?\[\/FB_RECOM\]/g,'')
+    .replace(/\[FB_VALOR\][\s\S]*?\[\/FB_VALOR\]/g,'')
+    .replace(/\[PREG_INICI\][\s\S]*?\[PREG_FI\]/g,'')
+    .trim();
+}
+function nl(s) { return s.replace(/\n/g,'<br>'); }
+function parse(txt) {
+  const hasFB   = txt.includes('[FB_INICI]');
+  const hasPreg = txt.includes('[PREG_INICI]');
+  if (!hasFB && !hasPreg) return null;
+  let prefix = '', fb = null, question = '';
+  if (hasFB) {
+    prefix = clean(txt.slice(0, txt.indexOf('[FB_INICI]')));
+    fb = {
+      pos: getTag(txt,'FB_POSITIU'),
+      mil: getTag(txt,'FB_MILLORA'),
+      rec: getTag(txt,'FB_RECOM'),
+      val: getTag(txt,'FB_VALOR'),
+    };
+  }
+  if (hasPreg) {
+    question = getTag(txt,'PREG_INICI');
+    if (!hasFB) prefix = clean(txt.slice(0, txt.indexOf('[PREG_INICI]')));
+  }
+  return { prefix, fb, question };
+}
+
+/* ─── RENDER ───────────────────────────────────────────────────────────────── */
+const msgsEl = document.getElementById('msgs');
+
+function app(html) {
+  const d = document.createElement('div');
+  d.innerHTML = html.trim();
+  msgsEl.appendChild(d.firstChild);
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+}
+
+function appendBot(txt) {
+  detectPhase(txt);
+  const p = parse(txt);
+  if (p) {
+    const pre = p.prefix || clean(txt.split('[FB_INICI]')[0]);
+    if (pre) app(`
+      <div class="row bot">
+        <div class="av bot">IA</div>
+        <div class="col"><div class="bubble">${nl(pre)}</div></div>
+      </div>`);
+    if (p.fb) app(`
+      <div class="row bot">
+        <div class="av ghost">IA</div>
+        <div class="col">
+          <div class="fb-card">
+            <div class="fb-header">📋 Feedback de la teva resposta</div>
+            ${p.fb.pos?`<div class="fb-sec fs-pos"><div class="fb-lbl">✅ Aspectes positius</div><p>${nl(p.fb.pos)}</p></div>`:''}
+            ${p.fb.mil?`<div class="fb-sec fs-mil"><div class="fb-lbl">📈 Aspectes de millora</div><p>${nl(p.fb.mil)}</p></div>`:''}
+            ${p.fb.rec?`<div class="fb-sec fs-rec"><div class="fb-lbl">💡 Recomanació pràctica</div><p>${nl(p.fb.rec)}</p></div>`:''}
+            ${p.fb.val?`<div class="fb-sec fs-val"><div class="fb-lbl">⭐ Valoració final</div><p>${nl(p.fb.val)}</p></div>`:''}
+          </div>
+        </div>
+      </div>`);
+    if (p.question) app(`
+      <div class="row bot">
+        <div class="av bot">IA</div>
+        <div class="col">
+          <div class="nq">
+            <div class="nq-lbl">📌 Propera pregunta</div>
+            ${nl(p.question)}
+          </div>
+        </div>
+      </div>`);
+  } else {
+    app(`
+      <div class="row bot">
+        <div class="av bot">IA</div>
+        <div class="col"><div class="bubble">${nl(clean(txt))}</div></div>
+      </div>`);
+  }
+}
+
+function appendUser(txt) {
+  app(`
+    <div class="row user">
+      <div class="av user">Tu</div>
+      <div class="col"><div class="bubble">${nl(txt)}</div></div>
+    </div>`);
+}
+
+function showTyping() {
+  const e = document.createElement('div');
+  e.className = 'typing-row'; e.id = 'typing';
+  e.innerHTML = `<div class="av bot">IA</div><div class="typing-bub"><div class="td"></div><div class="td"></div><div class="td"></div></div>`;
+  msgsEl.appendChild(e); msgsEl.scrollTop = msgsEl.scrollHeight;
+}
+function stopTyping() { const t = document.getElementById('typing'); if(t) t.remove(); }
+
+/* ─── API ──────────────────────────────────────────────────────────────────── */
+async function api(messages) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': API_KEY,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1400,
+      system: SYS,
+      messages
+    })
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error('Error ' + r.status + ': ' + (err?.error?.message || 'comprova la connexió'));
+  }
+  const d = await r.json();
+  return d.content?.[0]?.text || '';
+}
+
+/* ─── INIT ─────────────────────────────────────────────────────────────────── */
+async function init() {
+  showTyping();
+  try {
+    const seed = [{ role: 'user', content: 'Inicia la sessió.' }];
+    const reply = await api(seed);
+    stopTyping();
+    history.push(seed[0], { role: 'assistant', content: reply });
+    appendBot(reply);
+  } catch(e) {
+    stopTyping();
+    appendBot('❌ Error de connexió: ' + e.message);
+  }
+}
+
+/* ─── ENVIAR ───────────────────────────────────────────────────────────────── */
+async function send() {
+  const inp = document.getElementById('inp');
+  const btn = document.getElementById('btnSend');
+  const txt = inp.value.trim();
+  if (!txt || busy) return;
+  busy = true; btn.disabled = true;
+  appendUser(txt);
+  inp.value = ''; inp.style.height = 'auto';
+  history.push({ role: 'user', content: txt });
+  showTyping();
+  try {
+    const reply = await api(history);
+    stopTyping();
+    history.push({ role: 'assistant', content: reply });
+    appendBot(reply);
+  } catch(e) {
+    stopTyping(); history.pop();
+    appendBot('❌ Error: ' + e.message);
+  }
+  busy = false; btn.disabled = false; inp.focus();
+}
+
+/* ─── TEXTAREA AUTO-RESIZE + ENTER ────────────────────────────────────────── */
+document.getElementById('inp').addEventListener('input', function () {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 110) + 'px';
+});
+document.getElementById('inp').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+});
+
+init();
+</script>
+</body>
+</html>
